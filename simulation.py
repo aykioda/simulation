@@ -3,9 +3,14 @@ make a simulation of habitat
 '''
 import random, math, pygame
 
+colour = {'grass': (52, 167, 4),
+          'blueberry1': (38, 134, 224),
+          'blueberry2': (39, 62, 106),
+          'blueberry3': (84, 104, 159)}
+
 scale = 30
 smoothness = 20
-screenx, screeny = 4,4
+screenx, screeny = 20,20
 # eventTrigger_ms = 1000 # maybe can remove / depend on allele
 screen = pygame.display.set_mode((screenx*scale, screeny*scale))
 clock = pygame.time.Clock()
@@ -13,19 +18,17 @@ running = True
 population = []
 calcDistPair = lambda distance, angle, rounding=0: (round(distance * math.cos(angle * 3.14 / 180),rounding), round(distance * math.sin(angle * 3.14 / 180),rounding))
 #---
-temp_hungry = 2
+temp_hungry = 2 #! change random.randint(1,2) to relate to energy
 ticks = 3
-biddles=[1,1]
-blueberries=[screenx,screenx*screeny]
+biddles=[20,50]
+blueberries=[screenx,screenx*screeny//2]
 
 class biddle:
-    #! if reach box when energy >= 0 then can drink
-    #! change random.randint(1,2) to relate to energy
     _range = [10,10,9]
-    _baseMin = [3, 3, 1]
+    _baseMin = [3, 5, 1]
     variatedStat = lambda index: biddle._baseMin[index] + random.randint(0, biddle._range[index])
     calcGradient = lambda allele, index: round(255 / (biddle._range[index] + biddle._baseMin[index]) * allele)
-    foodRadius = [(x,y) for x in range(-1,2) for y in range(-1,2)]
+    foodRadius = [(x,y) for x in range(-1,2) for y in range(-1,2)] # change so depend on range stat
     def __init__(self) -> None:
         self.range = biddle.variatedStat(0)
         self.energy = biddle.variatedStat(1)
@@ -51,28 +54,35 @@ class biddle:
             predictedx, predictedy = round(changeInX+self.x), round(changeInY+self.y)
             if 0 <= predictedx < screenx-1 and 0 <= predictedy < screeny-1 and not (changeInX + changeInY == 0): break
         self.interacting = math.ceil(moveDistance/self.speed)
-        self.queued_movingx, self.queued_movingy = calcDistPair(moveDistance/self.interacting, moveAngle, rounding=4)
+        self.queued_x, self.queued_y = calcDistPair(moveDistance/self.interacting, moveAngle, rounding=4)
+
+    def isThereBlueberry(self):
+        for surrounding in biddle.foodRadius:
+            lookingAt = (self.x+surrounding[0], self.y+surrounding[1])
+            if lookingAt in blueberry.exist.keys():
+                self.energy = self.startStat[1]
+                self.hungry = False
+                del blueberry.exist[lookingAt]
+                break
+
+    def moving(self):
+        self.x, self.y = round(self.x + self.queued_x,4), round(self.y + self.queued_y,4)
+        self.interacting -= 1
+        self.energy -= 1
+        if self.interacting <= 0: 
+            self.x, self.y = round(self.x), round(self.y)
+            self.isThereBlueberry()
+            self.cooldown = False
 
     def living(self):
         if self.energy<=0: return 'dead'
-        if self.cooldown:
-            self.x, self.y = round(self.x + self.queued_movingx,4), round(self.y + self.queued_movingy,4)
-            self.interacting -= 1
-            self.energy -= 1
-            if self.interacting <= 0: 
-                self.x, self.y = round(self.x), round(self.y)
-                for surrounding in biddle.foodRadius:
-                    lookingAt = (self.x+surrounding[0], self.y+surrounding[1])
-                    if lookingAt in blueberry.exist.keys():
-                        self.energy = self.startStat[1]
-                        del blueberry.exist[lookingAt]
-                        break
-                self.cooldown = False
-        if random.randint(1,temp_hungry) == 1:
+        if self.cooldown: self.moving()
+        elif self.energy <= self.startStat[1]/2:
             self.hungry = True
-        if self.hungry and not self.cooldown:
             self.cooldown = True
             self.math_randomMovement()
+        if random.randint(1,temp_hungry) == 1:
+            self.energy -= 0.5
             
         pygame.draw.rect(screen, self.colour , pygame.Rect(self.x*scale, self.y*scale, scale, scale))
 
@@ -82,6 +92,7 @@ class blueberry:
         coord = (random.randint(0, screenx-1), random.randint(0, screeny-1))
         self.body = pygame.Rect(coord[0]*scale, coord[1]*scale, scale, scale)
         blueberry.exist[coord] = self
+        self.shade = random.choice([colour[key] for key in colour if 'blueberry' in key])
 
 def drawGrid():
     for x in range(0, screenx*scale, scale):
@@ -90,7 +101,7 @@ def drawGrid():
             pygame.draw.rect(screen, (0,0,0), border, 1)
 
 def envSpecies():
-    for berry in blueberry.exist: pygame.draw.rect(screen, (0,255,255), blueberry.exist[berry].body)
+    for berry in blueberry.exist: pygame.draw.rect(screen, blueberry.exist[berry].shade, blueberry.exist[berry].body)
 
 def main():
     global population, running
@@ -101,9 +112,9 @@ def main():
         population.append(jogdle := biddle())
 
     while running:
-        screen.fill((74,50,128))
-        drawGrid()
+        screen.fill(colour['grass'])
         envSpecies()
+        drawGrid()
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT: running = False
