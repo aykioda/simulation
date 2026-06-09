@@ -1,17 +1,16 @@
 '''
 make a simulation of habitat
 '''
-import random, math, pygame
+import random, math, pygame, pandas
 
 colour = {'grass': (52, 167, 4),
           'blueberry1': (38, 134, 224),
           'blueberry2': (39, 62, 106),
           'blueberry3': (84, 104, 159)}
 
-scale = 20
-smoothness = 20
-screenx, screeny = 30,30
-# eventTrigger_ms = 1000 # maybe can remove / depend on allele
+scale = 10
+screenx, screeny = 50,50
+curTick = 0
 screen = pygame.display.set_mode((screenx*scale, screeny*scale))
 clock = pygame.time.Clock()
 running = True
@@ -20,7 +19,7 @@ calcDistPair = lambda distance, angle, rounding=0: (round(distance * math.cos(an
 #---
 temp_hungry = 2 #! change random.randint(1,2) to relate to energy
 ticks = 10
-biddles=[screenx*screeny//2,screenx*screeny//2]
+biddles=[screenx*screeny//8,screenx*screeny//8]
 blueberries=[screenx*screeny//2,screenx*screeny//2]
 
 class biddle:
@@ -30,6 +29,7 @@ class biddle:
     calcGradient = lambda allele, index: round(255 / (biddle._range[index] + biddle._baseMin[index]) * allele)
     foodRadius = [(x,y) for x in range(-1,2) for y in range(-1,2)] # change so depend on range stat
     random.shuffle(foodRadius)
+    df = pandas.DataFrame(columns=['range', 'energy', 'speed', 'survival time'])
     def __init__(self) -> None:
         self.range = biddle.variatedStat(0)
         self.energy = biddle.variatedStat(1)
@@ -45,8 +45,7 @@ class biddle:
     def __str__(self) -> str:
         return '({} range, {} energy, {} speed)'.format(self.startStat[0], self.startStat[1], self.startStat[2])
     def __del__(self):
-        pass
-        # return alive time
+        biddle.df.loc[len(biddle.df)] = [self.startStat[0], self.startStat[1], self.startStat[2], curTick/1000]
 
     def math_randomMovement(self):
         while True:
@@ -113,6 +112,8 @@ def main():
         population.append(jogdle := biddle())
 
     while running:
+        global curTick
+        curTick = pygame.time.get_ticks()
         screen.fill(colour['grass'])
         envSpecies()
         drawGrid()
@@ -124,10 +125,6 @@ def main():
             if creature.living() == 'dead':
                 population.remove(creature)
                 del creature
-                if len(population) <= 5:
-                    for i in population:
-                        print(i)
-                    print('---')
                 if len(population) == 0: running = False
 
         pygame.display.flip()
@@ -137,3 +134,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    print(biddle.df.mean(axis=0))
