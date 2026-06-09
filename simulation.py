@@ -8,9 +8,9 @@ colour = {'grass': (52, 167, 4),
           'blueberry2': (39, 62, 106),
           'blueberry3': (84, 104, 159)}
 
-scale = 30
+scale = 20
 smoothness = 20
-screenx, screeny = 20,20
+screenx, screeny = 30,30
 # eventTrigger_ms = 1000 # maybe can remove / depend on allele
 screen = pygame.display.set_mode((screenx*scale, screeny*scale))
 clock = pygame.time.Clock()
@@ -19,16 +19,17 @@ population = []
 calcDistPair = lambda distance, angle, rounding=0: (round(distance * math.cos(angle * 3.14 / 180),rounding), round(distance * math.sin(angle * 3.14 / 180),rounding))
 #---
 temp_hungry = 2 #! change random.randint(1,2) to relate to energy
-ticks = 3
-biddles=[20,50]
-blueberries=[screenx,screenx*screeny//2]
+ticks = 10
+biddles=[screenx*screeny//2,screenx*screeny//2]
+blueberries=[screenx*screeny//2,screenx*screeny//2]
 
 class biddle:
     _range = [10,10,9]
-    _baseMin = [3, 5, 1]
+    _baseMin = [5, 5, 1]
     variatedStat = lambda index: biddle._baseMin[index] + random.randint(0, biddle._range[index])
     calcGradient = lambda allele, index: round(255 / (biddle._range[index] + biddle._baseMin[index]) * allele)
     foodRadius = [(x,y) for x in range(-1,2) for y in range(-1,2)] # change so depend on range stat
+    random.shuffle(foodRadius)
     def __init__(self) -> None:
         self.range = biddle.variatedStat(0)
         self.energy = biddle.variatedStat(1)
@@ -42,7 +43,7 @@ class biddle:
         self.cooldown = False
     
     def __str__(self) -> str:
-        return '({} range, {} energy)'.format(self.range, self.energy)
+        return '({} range, {} energy, {} speed)'.format(self.startStat[0], self.startStat[1], self.startStat[2])
     def __del__(self):
         pass
         # return alive time
@@ -53,7 +54,7 @@ class biddle:
             changeInX, changeInY = calcDistPair(moveDistance, moveAngle)
             predictedx, predictedy = round(changeInX+self.x), round(changeInY+self.y)
             if 0 <= predictedx < screenx-1 and 0 <= predictedy < screeny-1 and not (changeInX + changeInY == 0): break
-        self.interacting = math.ceil(moveDistance/self.speed)
+        self.interacting = math.ceil(moveDistance/(self.speed*3/2))
         self.queued_x, self.queued_y = calcDistPair(moveDistance/self.interacting, moveAngle, rounding=4)
 
     def isThereBlueberry(self):
@@ -68,7 +69,7 @@ class biddle:
     def moving(self):
         self.x, self.y = round(self.x + self.queued_x,4), round(self.y + self.queued_y,4)
         self.interacting -= 1
-        self.energy -= 1
+        self.energy -= round(self.energy/20, 3)
         if self.interacting <= 0: 
             self.x, self.y = round(self.x), round(self.y)
             self.isThereBlueberry()
@@ -77,12 +78,12 @@ class biddle:
     def living(self):
         if self.energy<=0: return 'dead'
         if self.cooldown: self.moving()
-        elif self.energy <= self.startStat[1]/2:
+        elif self.energy <= self.startStat[1]*3/4:
             self.hungry = True
             self.cooldown = True
             self.math_randomMovement()
         if random.randint(1,temp_hungry) == 1:
-            self.energy -= 0.5
+            self.energy -= 1
             
         pygame.draw.rect(screen, self.colour , pygame.Rect(self.x*scale, self.y*scale, scale, scale))
 
@@ -123,6 +124,10 @@ def main():
             if creature.living() == 'dead':
                 population.remove(creature)
                 del creature
+                if len(population) <= 5:
+                    for i in population:
+                        print(i)
+                    print('---')
                 if len(population) == 0: running = False
 
         pygame.display.flip()
