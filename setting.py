@@ -1,4 +1,5 @@
 import pygame
+from effects import *
 colour = {'grass': (52, 167, 4),
           'blueberry1': (38, 134, 224),
           'blueberry2': (39, 62, 106),
@@ -6,13 +7,11 @@ colour = {'grass': (52, 167, 4),
 
 scale = 20
 screenx, screeny = 50,50
+blueberries =[screenx*screeny//2,screenx*screeny//3*2]
+biddlesPopulation = [screenx*screeny//8,screenx*screeny//6]
 ticks = 9
 clock = pygame.time.Clock()
 screen = pygame.display.set_mode((screenx*scale, screeny*scale))
-running = True
-
-def recordData(species, obj, tick):
-    species.df.loc[len(species.df)] = [obj.parent.startStat[0], obj.parent.startStat[1], obj.parent.startStat[2], tick/1000]
 
 def delete(objectClass, item, deleting = False):
     if isinstance(item, list): item = item[0]
