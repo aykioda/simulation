@@ -1,16 +1,6 @@
 import random
 from setting import *; from effects import *
 
-def variatedStat(*diffnmin):
-    variation = []
-    colour = []
-    for stat in diffnmin:
-        variated = stat[1] + random.randint(0,stat[0])
-        colourIntensity = round(255 / (stat[0] + stat[1]) * variated)
-        variation.append(variated)
-        colour.append(colourIntensity)
-    return variation, colour
-
 def checkInArea(area):
     def decorator(func):
         def wrapper(self, species, *args, **kwargs):
@@ -23,26 +13,25 @@ def checkInArea(area):
         return wrapper
     return decorator
 
+class Sprite(pygame.sprite.Sprite):
+    def __init__(self, colour, coord, size=1):
+        super().__init__()
+        self.image = pygame.Surface([screenx, screeny])
+        self.image.fill(colour['grass'])
+        pygame.draw.rect(self.image, colour, pygame.Rect(coord[0]*scale, coord[1]*scale, size*scale, size*scale))
+        self.rect = self.image.get_rect()
+
 class animal:
     foodRadius = [(x,y) for x in range(-1,2) for y in range(-1,2)]
     reproduceRadius = [(1, 0), (-1, 0), (0, 1), (0, -1)]
     random.shuffle(foodRadius)
-    def __init__(self,varietyNbaseMin:list=[], customCoord:tuple=()) -> None:
-        self.x, self.y = self.coord = (random.randint(0, screenx-1), random.randint(0, screeny-1)) if not customCoord else customCoord
-        variety, baseMin = varietyNbaseMin
-        self.startStat, self.colour = variatedStat((variety[0], baseMin[0]), (variety[1], baseMin[1]), (variety[2], baseMin[2]))
-        self.interacting = 0
-        self.cooldown = False
-        self.canReproduce = not self.cooldown and self.interacting <= 0
-        self.dead = False
-        
         
     @checkInArea(foodRadius)
     def isThereFood(self, foodObj):
         if isinstance(foodObj, list): foodObj = foodObj[0]
         if foodObj and delete(foodObj.__class__, foodObj, deleting=True):
             #? print(f'food coord: {foodObj.coord}')
-            return self.startStat[1]
+            pass
 
     @checkInArea(reproduceRadius)
     def reproduce(self, partner, typeOfSpecies):
@@ -63,18 +52,11 @@ class animal:
             if typeOfSpecies.populationCoord.get((self.x + dx, self.y + dy)):
                 return False
         return True
-
-    @staticmethod
-    def birth(typeOfSpecies, obj):
-        typeOfSpecies.population.append(obj)
-        typeOfSpecies.populationCoord.setdefault(obj.parent.coord, []).append(obj)
-        return pygame.time.get_ticks()
     
     @staticmethod
-    def death(obj, tick):
+    def collectData(obj, tick):
         species = obj.__class__
         species.df.loc[len(species.df)] = [obj.parent.startStat[0], obj.parent.startStat[1], obj.parent.startStat[2], tick/1000]
-        delete(species, obj, deleting = True)
 
 class plant:
     reproduceRadius = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
@@ -85,14 +67,16 @@ class plant:
         self.lean = random.randint(scale//3*1,scale//3*2), random.randint(scale//3*1,scale//3*2)
     
     @checkInArea(reproduceRadius)
-    def reproduce(self, surrounding, coord):
-        if surrounding and len(surrounding) < 3: 
-            typeOfSpecies = surrounding[0].__class__
-            while True:
-                newCoords = tuple(map(lambda x, offset: x+offset, coord, random.choice(self.reproduceRadius)))
-                if 0 <= newCoords[0] < screenx and 0 <= newCoords[1] < screeny: break
-            print(typeOfSpecies)
-            typeOfSpecies(customCoords=newCoords)
+    def reproduce(self, surrounding): #! broken
+        if surrounding == None: surrounding = []
+        if len(surrounding) < 1:
+            print(surrounding)
+           # typeOfSpecies = surrounding[0].__class__ #! cont check
+            '''while True:
+                tryOffset = random.choice(self.reproduceRadius)
+                newCoords = tuple(map(lambda x, offset: x+offset, coord, tryOffset))
+                if 0 <= newCoords[0] < screenx and 0 <= newCoords[1] < screeny and newCoords not in typeOfSpecies.populationCoord.keys(): break
+            typeOfSpecies(customCoords=newCoords)'''
             #particleList['birth'].drawSelf(screen,newCoords,scale) #! need this to last longer
 
     @staticmethod

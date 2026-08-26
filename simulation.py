@@ -1,4 +1,5 @@
-import random, pygame
+import pygame
+from random import randint
 from effects import *; from setting import *; from plants import *; from animals import *
 
 def drawGrid():
@@ -7,30 +8,24 @@ def drawGrid():
             border = pygame.Rect(x, y, scale, scale)
             pygame.draw.rect(screen, (0,0,0), border, 1)
 
-def updatePopulation(species):
-    curPopulation = tuple(species.population)
-    survivors = [creature for creature in curPopulation if creature.living(tick=pygame.time.get_ticks()) != 'dead']
-    newborns = [creature for creature in species.population if creature not in curPopulation]
-    species.population = survivors + newborns
-    return True if species.population else False
-
 def main():
     running = True
     pygame.init()
-    for _ in range(random.randint(blueberries[0],blueberries[1])):
-        blueberry()
-    for _ in range(random.randint(biddlesPopulation[0],biddlesPopulation[1])):
-        biddle()
+    for _ in range(randint(blueberries[0],blueberries[1])):
+        totalBlueberry.add(blueberry())
+    for _ in range(randint(biddlesPopulation[0],biddlesPopulation[1])):
+        totalBiddle.add(biddle())
 
     while running:
-        screen.fill(colour['grass'])
-        for berries in blueberry.population: berries.drawSelf()
-        for biddles in biddle.population: biddles.drawSelf()
-
         for event in pygame.event.get():
             if event.type == pygame.QUIT: running = False
 
-        running = updatePopulation(biddle), updatePopulation(blueberry)
+        totalBiddle.update()
+        totalBlueberry.update()
+
+        screen.fill(colour['grass'])
+        totalBiddle.draw(screen)
+        totalBlueberry.draw(screen)
 
         pygame.display.flip()
         clock.tick(ticks)

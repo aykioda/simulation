@@ -15,5 +15,5 @@ class blueberry:
 
     def living(self, tick): #! crashes
         self.aliveTime = pygame.time.get_ticks() - self.born
-        if self.aliveTime > 2000 and len(blueberry.population) < 80: # and random.randint(1,100):
-            self.parent.reproduce(self.__class__,self.coord)
+        if self.aliveTime > 2000 and len(blueberry.population) < 80 and random.randint(1,10) == 1:
+            self.parent.reproduce(self.__class__)
