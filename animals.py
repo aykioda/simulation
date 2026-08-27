@@ -1,7 +1,7 @@
-from setting import *; from plants import *; from effects import *; from speciesTemplate import *
+from setting import *; from plants import *; from effects import *; from speciesTemplate import animal
 import pandas, pygame, math
 
-#- animation: clac where obj goes in frame
+#- animation: calc where obj goes in frame
 def math_randomMovement(self):
     calcDistPair = lambda distance, angle, rounding=0: (round(distance * math.cos(angle * 3.14 / 180),rounding), round(distance * math.sin(angle * 3.14 / 180),rounding))
     while True:
@@ -12,36 +12,15 @@ def math_randomMovement(self):
     self.parent._interacting = math.ceil(moveDistance/(self.speed/10*3/2))
     return calcDistPair(moveDistance/self.parent._interacting, moveAngle, rounding=4)
 
-#- init: calc variation for one obj
-def variatedStat(*diffnmin):
-    variation = []
-    colour = []
-    for stat in diffnmin:
-        variated = stat[1] + random.randint(0,stat[0])
-        colourIntensity = round(255 / (stat[0] + stat[1]) * variated)
-        variation.append(variated)
-        colour.append(colourIntensity)
-    return variation, colour
-
-#- init: set all variated for one obj
-def calcStat(custom=[],variety=[10,10,9],baseMin=[5, 5, 1]): #! add custom stat
-    while True:
-        coord=(random.randint(0, screenx-1), random.randint(0, screeny-1))
-        if coord not in biddle.populationCoord: break
-    startStat, colour = variatedStat((variety[0], baseMin[0]), (variety[1], baseMin[1]), (variety[2], baseMin[2]))
-    return coord, startStat, colour
-
-class biddle(Sprite):
-    populationCoord=[] #- only for calcStat()
+#-----
+class biddle(animal):
+    populationCoord = [] #- only for calcStat()
     df = pandas.DataFrame(columns=['range', 'energy', 'speed', 'survival time'])
     def __init__(self, customStat:list=[], customCoords:tuple=()) -> None:
-        coord, self.startStat, self.colour = calcStat(custom=customStat)
+        coord, self.startStat, self.colour = super().calcStat(self,[10,10,9],[5,5,1])
+        super().__init__(self.colour,coord)
         self.range, self.energy, self.speed = self.startStat
-
-        super().__init__(self.colour,coord) #- init pygame
-        self.parent = animal()
-
-        self.born = pygame.time.get_ticks()
+        
         self._interacting = 0
         self._cooldown = False
         self.canReproduce = not self._cooldown and self._interacting <= 0
@@ -63,7 +42,7 @@ class biddle(Sprite):
     def _checkHunger(self):
         if self._cooldown: self._movingAnimation()
         elif self._interacting == 3:
-            resultingEnergy = self.parent.isThereFood(blueberry)
+            resultingEnergy = super().isThereFood(blueberry)
             if resultingEnergy: self.energy = self.startStat[1]
             self._interacting -= 1
         elif self._interacting > 0:
@@ -76,10 +55,8 @@ class biddle(Sprite):
 
     #- main 
     def update(self, tick):
-        self.aliveTime = pygame.time.get_ticks() - self.born
         if self.energy <= 0:
-            self.parent.collectData(self, tick)
+            super().collectData(self, tick)
             self.kill()
         self._checkHunger()
-        if self.canReproduce and self.aliveTime > 2000:
-            self.canReproduce = self.parent.reproduce(self.__class__, self.__class__)
+        # if self.canReproduce and self.aliveTime > 2000: self.canReproduce = super().reproduce()

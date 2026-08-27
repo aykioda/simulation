@@ -5,7 +5,7 @@ colour = {'grass': (52, 167, 4),
           'blueberry2': (39, 62, 106),
           'blueberry3': (84, 104, 159)}
 
-scale = 200
+scale = 30
 screenx, screeny = 5,5
 blueberries =[4,4]
 biddlesPopulation = [1,1]
