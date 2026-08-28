@@ -3,10 +3,10 @@ from random import randint
 from effects import *; from setting import *; from plants import *; from animals import *
 
 def drawGrid():
-    for x in range(0, screenx*scale, scale):
-        for y in range(0, screeny*scale, scale):
-            border = pygame.Rect(x, y, scale, scale)
-            pygame.draw.rect(screen, (0,0,0), border, 1)
+    for x in range(0, SCREENX*SCALE, SCALE):
+        for y in range(0, SCREENY*SCALE, SCALE):
+            border = pygame.Rect(x, y, SCALE, SCALE)
+            pygame.draw.rect(SCREEN, (0,0,0), border, 1)
 
 def main():
     running = True
@@ -23,15 +23,14 @@ def main():
         totalBiddle.update()
         totalBlueberry.update()
 
-        screen.fill(colour['grass'])
-        totalBiddle.draw(screen)
-        totalBlueberry.draw(screen)
+        SCREEN.fill(colour['grass'])
+        totalBiddle.draw(SCREEN)
+        totalBlueberry.draw(SCREEN)
 
         pygame.display.flip()
-        clock.tick(ticks)
+        CLOCK.tick(TICKS)
 
     pygame.quit()
 
 if __name__ == "__main__":
     main()
-    #print(biddle.df.sort_values(by=['survival time']))

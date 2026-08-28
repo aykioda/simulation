@@ -17,7 +17,7 @@ def checkInArea(area):
     def decorator(func):
         def wrapper(self, species, *args, **kwargs):
             for dx, dy in area:
-                lookingAt = (self.x+dx, self.y+dy)
+                lookingAt = (self.rect.x+dx, self.rect.y+dy)
                 obj = species.populationCoord.get(lookingAt)
                 result = func(self, obj, *args, **kwargs)
                 if result is not None:
@@ -32,28 +32,31 @@ class Sprite(pygame.sprite.Sprite):
 
     @staticmethod
     def spriteShape(obj, shape, size=1):
-        obj.image = pygame.Surface([screenx, screeny])
-        obj.image.fill(colour['grass'])
+        padding = SCALE // 3 if shape == 'circle' and hasattr(obj, '_lean') else 0
+        obj.image = pygame.Surface((size * SCALE + padding * 2, size * SCALE + padding * 2), pygame.SRCALPHA)
+        rshape = obj.image.get_rect()
         match shape:
-            case 'rect':    pygame.draw.rect(obj.image, obj.colour, pygame.Rect(obj.coord[0]*scale, obj.coord[1]*scale, size*scale, size*scale))
-            case 'circle':  pygame.draw.circle(obj.image, obj.colour, (obj.coord[0]*scale+obj._lean[0], obj.coord[1]*scale+obj._lean[1]), scale/3)
-        return obj.image.get_rect()
+            case 'rect':
+                pygame.draw.rect(obj.image, obj.colour, rshape)
+            case 'circle':
+                center = tuple(c + l for c, l in zip(rshape.center,obj._lean))
+                pygame.draw.circle(obj.image, obj.colour, center, SCALE // 3)
+        return obj.image.get_rect(topleft=(obj.coord[0] * SCALE - padding, obj.coord[1] * SCALE - padding))
 
     #- init: set all variated for one obj
     @staticmethod
     def calcStat(obj, variety:list[int] = [], baseMin:list[int] = [], custom = []): #! add custom stat
         while True:
-            coord=(random.randint(0, screenx-1), random.randint(0, screeny-1))
+            coord=(random.randint(0, SCREENX-1), random.randint(0, SCREENY-1))
             if coord not in obj.__class__.populationCoord: break
-        if not variety and baseMin:
-            return coord, [], []
-        else:
+        if variety and baseMin:
             startStat, colour = variatedStat((variety[0], baseMin[0]), (variety[1], baseMin[1]), (variety[2], baseMin[2]))
             return coord, startStat, colour
+        else:
+            return coord, [], []
 
 class animal(Sprite):
     foodRadius = [(x,y) for x in range(-1,2) for y in range(-1,2)]
-    reproduceRadius = [(1, 0), (-1, 0), (0, 1), (0, -1)]
     random.shuffle(foodRadius)
 
     def __init__(self, colour, coord):
@@ -64,10 +67,7 @@ class animal(Sprite):
         
     @checkInArea(foodRadius)
     def isThereFood(self, foodObj):
-        if isinstance(foodObj, list): foodObj = foodObj[0]
-        if foodObj and delete(foodObj.__class__, foodObj, deleting=True):
-            #? print(f'food coord: {foodObj.coord}')
-            pass
+        pass
 
     """@checkInArea(reproduceRadius)
     def reproduce(self, partner, typeOfSpecies):
@@ -89,15 +89,9 @@ class animal(Sprite):
         species.df.loc[len(species.df)] = [obj.startStat[0], obj.startStat[1], obj.startStat[2], tick/1000]
 
 class plant(Sprite):
-    reproduceRadius = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
     def __init__(self, coord:tuple[int,int]) -> None:
         super().__init__()
-        self.canReproduce = 20
-        self.coord = coord
         self.colour = random.choice([colour[key] for key in colour if 'blueberry' in key])
-        self._lean = random.randint(scale//3*1,scale//3*2), random.randint(scale//3*1,scale//3*2)
-        self.shape = super().spriteShape(self, 'circle')
-    
-    @checkInArea(reproduceRadius)
-    def reproduce(self, surrounding): #! broken
-        pass
+        self.coord = coord
+        self._lean = random.randint(-SCALE//3,SCALE//3), random.randint(-SCALE//3,SCALE//3)
+        self.rect = super().spriteShape(self, 'circle')
