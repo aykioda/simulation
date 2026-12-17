@@ -3,40 +3,57 @@ import pandas, pygame, math, random
 
 #- animation: calc where obj goes in frame
 def math_randomMovement(self):
-    calcDistPair = lambda distance, angle, rounding=0: (round(distance * math.cos(angle * 3.14 / 180),rounding), round(distance * math.sin(angle * 3.14 / 180),rounding))
+    calcDistPair = lambda distance, angle: (distance * math.cos(angle * 3.14 / 180), distance * math.sin(angle * 3.14 / 180))
     while True:
-        moveAngle, moveDistance = random.randint(1,360), random.randint(1,self.range)
+        moveAngle, moveDistance = random.randint(1,360), random.randint(1,self.range)*SCALE
         changeInX, changeInY = calcDistPair(moveDistance, moveAngle)
-        predictedx, predictedy = round(changeInX+self.rect.x), round(changeInY+self.rect.y)
-        if 0 <= predictedx < SCREENX*SCALE and 0 <= predictedy < SCREENY*SCALE and not (changeInX == 0 and changeInY == 0): break
-    self._moveFrames = math.ceil(moveDistance/(self.speed/5))
-    return calcDistPair((self.speed/5), moveAngle, rounding=4)
+        predictedx, predictedy = changeInX+self.rect.x, changeInY+self.rect.y
+        if 0 <= predictedx < (SCREENX-1)*SCALE and 0 <= predictedy < (SCREENY-1)*SCALE and not (changeInX == 0 and changeInY == 0):
+            break
+    self._moveFrames = moveDistance//(self.speed/5)
+    return calcDistPair(moveDistance/self._moveFrames, moveAngle)
+
+def changePosition(self, change:list, reduceEnergy=True):
+    if reduceEnergy: self.energy -= math.hypot(change[0], change[1]) / SCALE
+    self.pos += (change[0], change[1])
+    self.rect.topleft = round(self.pos.x), round(self.pos.y)
 
 #-----
 class biddle(animal):
+    allPopulation = pygame.sprite.Group()
     populationCoord = [] #- only for calcStat()
     df = pandas.DataFrame(columns=['range', 'energy', 'speed', 'survival time'])
-    def __init__(self) -> None: #! custom
-        coord, self.startStat, self.colour = super().calcStat(self,[10,10,9],[5,5,1])
+    def __init__(self, customCoord=None) -> None: #! custom
+        generatedCoord, self.startStat, self.colour = super().calcStat(self,[10,10,9],[5,5,1])
+        if customCoord is None: coord = generatedCoord
+        else: coord = customCoord
         super().__init__(self.colour,coord)
+        biddle.populationCoord.append(coord)
         self.range, self.energy, self.speed = self.startStat
 
     def _checkHunger(self):
-        if not hasattr(self,'_moveFrames') or self.energy <= self.startStat[1]*3/4: #- find food
-            self._qx, self._qy = math_randomMovement(self)
+        if not hasattr(self,'_moveFrames') or (self._moveFrames <= -1 and self.energy <= self.startStat[1]*4/5): #- find food
+            self._qx, self._qy = math_randomMovement(self)  # type: ignore[bad-argument-type]
         elif self._moveFrames > 0: #- moving
             self._moveFrames -= 1
-            self.energy -= self.startStat[1]//20
-            self.rect.x = round(self.rect.x + self._qx)
-            self.rect.y = round(self.rect.y + self._qy)
+            changePosition(self, [self._qx, self._qy])
         elif self._moveFrames == 0: #- arrived
-            if super().isThereFood(blueberry): self.energy = self.startStat[1]
+            self.hitbox = self.rect.inflate(2*SCALE,2*SCALE)
+            food = super().isThereFood(blueberry)
+            if food and self.energy >= self.startStat[1]*5/6: self.extraFood += 1
+            elif food: self.energy = self.startStat[1]
             self._moveFrames -= 1
-        if random.randint(1,4) == 1: #- energy loss
+        elif self._moveFrames == -1 and random.randint(1,2) == 1 and self.extraFood > 0:
+            self.energy -= 1
+            avgCoord = super().reproduce(biddle)
+            if avgCoord: biddle.allPopulation.add(biddle(customCoord=avgCoord))
+        if self._moveFrames < 0 and random.randint(1,2) == 1: #- energy loss
             self.energy -= 1
 
     #- main 
     def update(self):
         if self.energy <= 0:
+            biddle.populationCoord.remove(self.coord)
             self.kill()
+            return
         self._checkHunger()
