@@ -12,20 +12,20 @@ def main():
     running = True
     pygame.init()
     for _ in range(randint(blueberries[0],blueberries[1])):
-        totalBlueberry.add(blueberry())
+        blueberry.allPopulation.add(blueberry())
     for _ in range(randint(biddlesPopulation[0],biddlesPopulation[1])):
-        totalBiddle.add(biddle())
+        biddle.allPopulation.add(biddle())
 
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT: running = False
 
-        totalBiddle.update()
-        totalBlueberry.update()
+        biddle.allPopulation.update()
+        blueberry.allPopulation.update()
 
-        SCREEN.fill(colour['grass'])
-        totalBiddle.draw(SCREEN)
-        totalBlueberry.draw(SCREEN)
+        SCREEN.fill(themes[THEME]['grass'][0])
+        biddle.allPopulation.draw(SCREEN)
+        blueberry.allPopulation.draw(SCREEN)
 
         pygame.display.flip()
         CLOCK.tick(TICKS)

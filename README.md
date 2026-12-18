@@ -5,8 +5,9 @@ food web: biddle -> blueberry
 
 ## How to run it
 1. download all the files in this github page
-2. download pygame (pandas to collect data of biddle survival statistics)
-3. run main.py
+2. create a virtual environment with a supported Python version (Python 3.14 or earlier)
+3. install dependencies with `python -m pip install -r requirements.txt`
+4. run `python simulation.py`
 
 ## plans
 - effects
