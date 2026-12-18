@@ -1,5 +1,5 @@
 from setting import *; from plants import *; from effects import *; from speciesTemplate import animal
-import pandas, pygame, math, random
+import pygame, math, random
 
 #- animation: calc where obj goes in frame
 def math_randomMovement(self):
@@ -22,7 +22,7 @@ def changePosition(self, change:list, reduceEnergy=True):
 class biddle(animal):
     allPopulation = pygame.sprite.Group()
     populationCoord = [] #- only for calcStat()
-    df = pandas.DataFrame(columns=['range', 'energy', 'speed', 'survival time'])
+    # df = pandas.DataFrame(columns=['range', 'energy', 'speed', 'survival time'])
     def __init__(self, customCoord=None) -> None: #! custom
         generatedCoord, self.startStat, self.colour = super().calcStat(self,[10,10,9],[5,5,1])
         if customCoord is None: birthCell = generatedCoord

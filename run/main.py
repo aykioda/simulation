@@ -1,4 +1,4 @@
-import pygame
+import pygame, asyncio
 from random import randint
 from effects import *; from setting import *; from plants import *; from animals import *
 
@@ -8,9 +8,8 @@ def drawGrid():
             border = pygame.Rect(x, y, SCALE, SCALE)
             pygame.draw.rect(SCREEN, (0,0,0), border, 1)
 
-def main():
+async def main():
     running = True
-    pygame.init()
     for _ in range(randint(blueberries[0],blueberries[1])):
         blueberry.allPopulation.add(blueberry())
     for _ in range(randint(biddlesPopulation[0],biddlesPopulation[1])):
@@ -20,17 +19,16 @@ def main():
         for event in pygame.event.get():
             if event.type == pygame.QUIT: running = False
 
-        biddle.allPopulation.update()
-        blueberry.allPopulation.update()
-
+        toDraw = [blueberry, biddle]
+        for creature in toDraw: creature.allPopulation.update()
         SCREEN.fill(themes[THEME]['grass'][0])
-        biddle.allPopulation.draw(SCREEN)
-        blueberry.allPopulation.draw(SCREEN)
+        for creature in toDraw: creature.allPopulation.draw(SCREEN)
+        if len(biddlesPopulation) == 0: running = False
 
         pygame.display.flip()
         CLOCK.tick(TICKS)
+        await asyncio.sleep(0)
 
     pygame.quit()
 
-if __name__ == "__main__":
-    main()
+asyncio.run(main())

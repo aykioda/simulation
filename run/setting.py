@@ -1,4 +1,5 @@
 import pygame
+pygame.init()
 themes ={'colour': {'grass': [(52, 167, 4)],
                     'blueberry': [(38, 134, 224), (39, 62, 106), (84, 104, 159)]
                     },
