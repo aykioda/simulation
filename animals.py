@@ -25,10 +25,10 @@ class biddle(animal):
     df = pandas.DataFrame(columns=['range', 'energy', 'speed', 'survival time'])
     def __init__(self, customCoord=None) -> None: #! custom
         generatedCoord, self.startStat, self.colour = super().calcStat(self,[10,10,9],[5,5,1])
-        if customCoord is None: coord = generatedCoord
-        else: coord = customCoord
-        super().__init__(self.colour,coord)
-        biddle.populationCoord.append(coord)
+        if customCoord is None: birthCell = generatedCoord
+        else: birthCell = customCoord
+        super().__init__(self.colour,birthCell)
+        biddle.populationCoord.append(birthCell)
         self.range, self.energy, self.speed = self.startStat
 
     def _checkHunger(self):
@@ -53,7 +53,7 @@ class biddle(animal):
     #- main 
     def update(self):
         if self.energy <= 0:
-            biddle.populationCoord.remove(self.coord)
+            biddle.populationCoord.remove(self.birthCell)
             self.kill()
             return
         self._checkHunger()
