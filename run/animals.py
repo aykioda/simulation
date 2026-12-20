@@ -1,20 +1,22 @@
-from setting import *; from plants import *; from effects import *; from speciesTemplate import animal
+from plants import *; from effects import *; from speciesTemplate import animal
 import pygame, math, random
 
 #- animation: calc where obj goes in frame
 def math_randomMovement(self):
     calcDistPair = lambda distance, angle: (distance * math.cos(angle * 3.14 / 180), distance * math.sin(angle * 3.14 / 180))
     while True:
-        moveAngle, moveDistance = random.randint(1,360), random.randint(1,self.range)*SCALE
+        moveAngle, moveDistance = random.randint(1,360), random.randint(1,self.range)*settings['scale'].currentVal
         changeInX, changeInY = calcDistPair(moveDistance, moveAngle)
-        predictedx, predictedy = changeInX+self.rect.x, changeInY+self.rect.y
-        if 0 <= predictedx < (SCREENX-1)*SCALE and 0 <= predictedy < (SCREENY-1)*SCALE and not (changeInX == 0 and changeInY == 0):
+        predictedX, predictedY = changeInX+self.rect.x, changeInY+self.rect.y
+        if 0 <= predictedX < (settings['screen_x'].currentVal - 1) * settings[
+            'scale'].currentVal and 0 <= predictedY < (settings['screen_y'].currentVal - 1) * settings[
+            'scale'].currentVal and not (changeInX == 0 and changeInY == 0):
             break
     self._moveFrames = moveDistance//(self.speed/5)
     return calcDistPair(moveDistance/self._moveFrames, moveAngle)
 
-def changePosition(self, change:list, reduceEnergy=True):
-    if reduceEnergy: self.energy -= math.hypot(change[0], change[1]) / SCALE
+def changePosition(self, change:list, reduceEnergy=False):
+    if reduceEnergy: self.energy -= math.hypot(change[0], change[1]) / settings['scale'].currentVal
     self.pos += (change[0], change[1])
     self.rect.topleft = round(self.pos.x), round(self.pos.y)
 
@@ -36,11 +38,12 @@ class biddle(animal):
             self._qx, self._qy = math_randomMovement(self)  # type: ignore[bad-argument-type]
         elif self._moveFrames > 0: #- moving
             self._moveFrames -= 1
+            if randint(1,2) == 1: self.energy -=0.05
             changePosition(self, [self._qx, self._qy])
         elif self._moveFrames == 0: #- arrived
-            self.hitbox = self.rect.inflate(2*SCALE,2*SCALE)
+            self.hitbox = self.rect.inflate(2*settings['scale'].currentVal,2*settings['scale'].currentVal)
             food = super().isThereFood(blueberry)
-            if food and self.energy >= self.startStat[1]*5/6: self.extraFood += 1
+            if food and self.energy >= self.startStat[1]*3/5: self.extraFood += 1
             elif food: self.energy = self.startStat[1]
             self._moveFrames -= 1
         elif self._moveFrames == -1 and random.randint(1,2) == 1 and self.extraFood > 0:
@@ -48,7 +51,7 @@ class biddle(animal):
             avgCoord = super().reproduce(biddle)
             if avgCoord: biddle.allPopulation.add(biddle(customCoord=avgCoord))
         if self._moveFrames < 0 and random.randint(1,2) == 1: #- energy loss
-            self.energy -= 1
+            self.energy -= 2
 
     #- main 
     def update(self):

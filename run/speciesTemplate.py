@@ -1,6 +1,6 @@
 import random
 import pygame.sprite
-from setting import *; from effects import *
+from effects import *
 
 #- init: calc variation for one obj
 def variatedStat(*diffnmin) -> tuple[list[int], list[int]]:
@@ -12,13 +12,6 @@ def variatedStat(*diffnmin) -> tuple[list[int], list[int]]:
         variation.append(variated)
         colour.append(colourIntensity)
     return variation, colour
-
-def getNearbyFreeCell(self,nearby):
-    takenCoord = [sprite.currentCell() for sprite in nearby]
-    rangeCoord = [(self.currentCell()[0] + dx, self.currentCell()[1] + dy) for dx in range(-1, 2) for dy in range(-1, 2)]
-    freeCoord = [coord for coord in rangeCoord
-                 if coord not in takenCoord and 0 <= coord[0] < SCREENX and 0 <= coord[1] < SCREENY]
-    return freeCoord
 
 def checkInArea(anyone=False, surroundedRange=None):
     def decorator(func):
@@ -48,28 +41,38 @@ class Sprite(pygame.sprite.Sprite):
         return self.__class__.__name__
 
     @staticmethod
-    def spriteShape(obj, shape, size=1,customCoord=[]):
+    def spriteShape(obj, shape, size=1,customCoord:tuple[int]=()):
         coord = customCoord if customCoord else obj.birthCell
-        padding = SCALE // 3 if shape == 'circle' and hasattr(obj, '_lean') else 0
-        obj.image = pygame.Surface((size * SCALE + padding * 2, size * SCALE + padding * 2), pygame.SRCALPHA)
+        padding = settings['scale'].currentVal // 3 if shape == 'circle' and hasattr(obj, '_lean') else 0
+        obj.image = pygame.Surface((size * settings['scale'].currentVal + padding * 2, size * settings['scale'].currentVal + padding * 2), pygame.SRCALPHA)
         rshape = obj.image.get_rect()
         match shape:
             case 'rect':
                 pygame.draw.rect(obj.image, obj.colour, rshape)
             case 'circle':
                 center = tuple(c + l for c, l in zip(rshape.center,obj._lean))
-                pygame.draw.circle(obj.image, obj.colour, center, SCALE // 3)
-        return obj.image.get_rect(topleft=(coord[0] * SCALE - padding, coord[1] * SCALE - padding))
+                pygame.draw.circle(obj.image, obj.colour, center, settings['scale'].currentVal // 3)
+        return obj.image.get_rect(topleft=(coord[0] * settings['scale'].currentVal - padding, coord[1] * settings['scale'].currentVal - padding))
+
+    @staticmethod
+    def getNearbyFreeCell(self, nearby):
+        takenCoord = [sprite.currentCell() for sprite in nearby]
+        rangeCoord = [(self.currentCell()[0] + dx, self.currentCell()[1] + dy) for dx in range(-1, 2) for dy in
+                      range(-1, 2)]
+        freeCoord = [coord for coord in rangeCoord
+                     if coord not in takenCoord and 0 <= coord[0] < settings['screen_x'].currentVal and 0 <= coord[1] <
+                     settings['screen_y'].currentVal]
+        return freeCoord
 
     #- init: set all variated for one obj
     @staticmethod
     def calcStat(obj, variety:list[int] = [], baseMin:list[int] = []): #! add custom stat
         while True:
-            coord=(random.randint(0, SCREENX-1), random.randint(0, SCREENY-1))
+            coord=(random.randint(0, settings['screen_x'].currentVal-1), random.randint(0, settings['screen_y'].currentVal-1))
             if coord not in obj.__class__.populationCoord: break
         if variety and baseMin:
             startStat, colour = variatedStat((variety[0], baseMin[0]), (variety[1], baseMin[1]), (variety[2], baseMin[2]))
-            if THEME == 'monochrome': colour = random.choice(themes[THEME]['sprite'])
+            if settings['theme'].currentVal== 'mono': colour = random.choice(themes[settings['theme'].currentVal]['sprite'])
             return coord, startStat, colour
         else:
             return coord, [], []
@@ -81,11 +84,21 @@ class animal(Sprite):
         self.birthCell = birthCell
         self.rect = super().spriteShape(self, 'rect')
         self.pos = pygame.Vector2(self.rect.topleft)
-        self.hitbox = self.rect.inflate(2 * SCALE, 2 * SCALE)
+        self.hitbox = self.rect.inflate(2 * settings['scale'].currentVal, 2 * settings['scale'].currentVal)
         self.extraFood = 1
 
     def currentCell(self):
-        return round(self.rect.topleft[0]/SCALE), round(self.rect.topleft[1]/SCALE)
+        return round(self.rect.topleft[0]/settings['scale'].currentVal), round(self.rect.topleft[1]/settings['scale'].currentVal)
+
+    def rescaling(self):
+        ratio = settings['scale'].currentVal/dSetting.currentScale
+        self.pos *= ratio
+        if hasattr(self, '_moveFrames'):
+            self._qx *= ratio
+            self._qy *= ratio
+        coord = tuple(axis/settings['scale'].currentVal  for axis in self.pos)
+        self.rect = super().spriteShape(self, 'rect',customCoord=coord)
+        self.hitbox = self.rect.inflate(2 * settings['scale'].currentVal, 2 * settings['scale'].currentVal)
 
     @checkInArea(anyone=True)
     def isThereFood(self, foodObj):
@@ -100,8 +113,8 @@ class animal(Sprite):
         if partner and partner.extraFood > 0:
             partner.extraFood -= 1
             self.extraFood -= 1
-            if random.randint(1,2) == 1:
-                canPlace = getNearbyFreeCell(self, self.allPopulation)
+            if random.randint(1,1) == 1:
+                canPlace = super().getNearbyFreeCell(self, self.allPopulation)
                 if canPlace:
                     print(f'{str(self)}: reproduce')
                     return random.choice(canPlace)
@@ -115,9 +128,14 @@ class animal(Sprite):
 class plant(Sprite):
     def __init__(self, birthCell:tuple[int,int]) -> None:
         super().__init__()
-        self.colour = random.choice(themes[THEME]['blueberry'])
+        self.colour = random.choice(themes[settings['theme'].currentVal]['blueberry'])
         self.birthCell = birthCell
-        self._lean = random.randint(-SCALE//3,SCALE//3), random.randint(-SCALE//3,SCALE//3)
+        self._lean = random.randint(-settings['scale'].currentVal//3,settings['scale'].currentVal//3), random.randint(-settings['scale'].currentVal//3,settings['scale'].currentVal//3)
+        self.rect = super().spriteShape(self, 'circle')
+
+    def rescaling(self):
+        ratio = settings['scale'].currentVal / dSetting.currentScale
+        self._lean  = tuple(round(ratio * val) for val in self._lean)
         self.rect = super().spriteShape(self, 'circle')
 
     def currentCell(self):
@@ -126,7 +144,7 @@ class plant(Sprite):
 
     @checkInArea(surroundedRange=[2,4])
     def reproduce(self,nearby):
-        canPlace = getNearbyFreeCell(self, nearby)
-        print(f'{str(self)}: reproduce')
+        canPlace = super().getNearbyFreeCell(self, nearby)
+        # print(f'{str(self)}: reproduce')
         if canPlace: return random.choice(canPlace)
         return None
